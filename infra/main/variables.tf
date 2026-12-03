@@ -23,3 +23,8 @@ variable "app_port" {
   default     = 8000
 }
 
+variable "image_tag" {
+  description = "Image tag in ECR to run"
+  type        = string
+  default     = "v1"
+}

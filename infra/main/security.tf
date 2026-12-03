@@ -1,3 +1,4 @@
+#SG(ALB,APP)
 resource "aws_security_group" "alb" {
   name        = "${var.project}-alb-sg"
   description = "Load balancer: public HTTP"
