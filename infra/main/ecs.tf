@@ -35,7 +35,8 @@ resource "aws_ecs_task_definition" "app" {
             { name = "POSTGRES_PORT", value = "5432" },
             #match with rds.tf 
             { name = "POSTGRES_DB", value = "djangoapp" },
-            { name = "POSTGRES_USER", value = "djangoapp" }
+            { name = "POSTGRES_USER", value = "djangoapp" },
+            { name = "POSTGRES_SSLMODE", value = "verify-full" },
         ]
 
         secrets = [
@@ -71,9 +72,11 @@ resource "aws_ecs_service" "app" {
     security_groups  = [aws_security_group.app.id]
     assign_public_ip = true
   }
-
+#fill target group with running machine 
   load_balancer {
+#which target group to fill 
     target_group_arn = aws_lb_target_group.app.arn
+#which IP fill in the target group
     container_name   = "web"
     container_port   = var.app_port
   }

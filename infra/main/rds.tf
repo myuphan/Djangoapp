@@ -19,7 +19,7 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
 }
 
 #----2 Subnet group----
-resouce "aws_db_subnet_group" "main" {
+resource "aws_db_subnet_group" "main" {
     name       = "${var.project}-db-subnets"
   subnet_ids = [aws_subnet.private_a.id, aws_subnet.private_b.id]
 
@@ -32,7 +32,7 @@ resouce "aws_db_subnet_group" "main" {
 #---Database---
 
 resource "aws_db_instance" "main"{
-    indentifier = "${var.project}-db"
+    identifier = "${var.project}-db"
     engine = "postgres"
     engine_version = "16"
     instance_class = "db.t4g.micro"
@@ -57,5 +57,16 @@ backup_retention_period = 1
 
   tags = {
     Name = "${var.project}-db"
+  }
+}
+
+# ─── 4. Parameter group: Postgres settings for our database ───
+resource "aws_db_parameter_group" "main" {
+  name   = "${var.project}-pg16"
+  family = "postgres16"
+
+  parameter {
+    name  = "rds.force_ssl"
+    value = "1"            # reject any connection that isn't encrypted
   }
 }

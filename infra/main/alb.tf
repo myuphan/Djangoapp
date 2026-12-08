@@ -15,7 +15,7 @@ resource "aws_lb" "app" {
 resource "aws_lb_listener" "http" {
     load_balancer_arn = aws_lb.app.arn 
     port = 80
-    ip_protocol = "http"
+    protocol = "HTTP"
    
     default_action {
     type             = "forward"
@@ -42,7 +42,7 @@ resource "aws_lb_target_group" "app" {
         interval = 15
         timeout = 5
         healthy_threshold = 2
-        unhealthy_threshild = 3
+        unhealthy_threshold = 3
     }
     tags = { Name = "${var.project}-tg" }
 
