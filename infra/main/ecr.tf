@@ -1,13 +1,13 @@
 #Image storage
 
-resource "aws_ecr_repository" "app"{
-    name = var.project
-    image_tag_mutability = "IMMUTABLE"
-    force_delete = true
-    image_scanning_configuration {
+resource "aws_ecr_repository" "app" {
+  name                 = var.project
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = true
+  image_scanning_configuration {
     scan_on_push = true
   }
-    tags = { Name = "${var.project}-ecr" }
+  tags = { Name = "${var.project}-ecr" }
 
 }
 

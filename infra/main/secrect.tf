@@ -11,7 +11,7 @@ resource "aws_secretsmanager_secret" "django_key" {
 }
 #Create a key by running this cmd 
 #aws secretsmanager put-secret-value \
- #--secret-id djangoapp/django-secret-key \
-  #-secret-string "$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
+#--secret-id djangoapp/django-secret-key \
+#-secret-string "$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
 
   

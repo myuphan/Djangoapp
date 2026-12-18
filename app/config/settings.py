@@ -19,7 +19,7 @@ BASE_DIR = (
 
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"  # hide bugs from users
-SECRET_KEY = os.environ.get("DJANGO_SECRECT_KEY", "dev-only-insecure-key")  # per web, right to edit
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key")  # per web, right to edit
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost, 73.6.72.66").split(",")
 
 # GIVEN: the AWS load balancer handles HTTPS and tells Django via this header.
@@ -95,6 +95,14 @@ if os.environ.get("POSTGRES_HOST"):
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
         }
     }
+
+    # --- Database SSL/TLS (Postgres only) ---
+    # Laptop/CI: "prefer" (local Postgres has no SSL, falls back safely)
+    # AWS: "verify-full" (set in ecs.tf): encrypted AND verifies it's really RDS
+    POSTGRES_SSLMODE = os.environ.get("POSTGRES_SSLMODE", "prefer")
+    DATABASES["default"]["OPTIONS"] = {"sslmode": POSTGRES_SSLMODE}
+    if POSTGRES_SSLMODE in ("verify-ca", "verify-full"):
+        DATABASES["default"]["OPTIONS"]["sslrootcert"] = str(BASE_DIR / "certs" / "global-bundle.pem")
 else:
     DATABASES = {  # connect db to sqlite3
         "default": {
