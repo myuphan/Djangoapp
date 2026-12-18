@@ -24,6 +24,8 @@ resource "aws_ecr_lifecycle_policy" "app" {
         countNumber = 10
       }
       action = { type = "expire" }
+
+
     }]
   })
 }

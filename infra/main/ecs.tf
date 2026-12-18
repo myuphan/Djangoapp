@@ -80,8 +80,14 @@ resource "aws_ecs_service" "app" {
     container_name = "web"
     container_port = var.app_port
   }
+  # ecs.tf, inside resource "aws_ecs_service" "app"
+  lifecycle {
+  ignore_changes = [task_definition]
+  }
 
   depends_on = [aws_lb_listener.http]
 }
 
 #repo_url is full address of ECR : ~which version to run : v1~
+
+
