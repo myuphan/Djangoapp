@@ -1,0 +1,95 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches: ["main"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    #no need here because only run when CI success
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && vars.DEPLOY_ENABLED == 'true'
+    concurrency: production
+    permissions:
+      id-token: write
+      contents: read
+    env:
+        AWS_REGION: us-east-1
+        ECS_CLUSTER: djangoapp
+        ECS_SERVICE: djangoapp
+        CONTAINER_NAME: web
+        TASK_FAMILY: djangoapp
+        AWS_DEPLOY_ROLE_ARN: arn:aws:iam::501446829039:role/djangoapp-github-deploy
+        IMAGE_URI: 501446829039.dkr.ecr.us-east-1.amazonaws.com/djangoapp:${{ github.sha }}
+    steps:
+        #1. download code to runner
+      - uses: actions/checkout@v4
+      #download the exact commite that triggered CI workflow ~workflow_run.head_sha is the commit that triggered the CI workflow.
+      #the newest version is github.sha 
+        with:
+            ref: ${{ github.event.workflow_run.head_sha }}
+
+
+
+
+
+        #2. OICD trade GH token for AWS temporary credentials
+      - name: Configure AWS credentials (OIDC, no stored secrets)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          audience: sts.amazonaws.com 
+      - name: Log into ECR
+        id: ecr
+        #this action create a registry output variable that we can use to push the image to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+#4. Build and push Docker image to ECR
+      - name: Build and push Docker image to ECR
+      #docker need to know where to push by go for WHERE, WHAT and WHICH version/tag are they
+        #501446829039.dkr.ecr.us-east-1.amazonaws.com / djangoapp : a3f9c2e…
+#└────────────── WHERE (which registry) ──────┘           └ WHAT ──┘ └ WHICH VERSION ┘
+#in step earlier, call id ecr and get the outputs, then call registry in output and use it to build the image and push it to ECR
+        id: image
+        #IMANGE_URI = ... just an extra step to get the image URI for the next step, but we can also use the output from the previous step
+        run: |
+          IMAGE_URI="${{ steps.ecr.outputs.registry }}/djangoapp:${{ github.sha }}"
+          echo "Building Docker image: $IMAGE_URI"
+          docker build -t $IMAGE_URI .
+          echo "Pushing Docker image to ECR..."
+          docker push $IMAGE_URI
+#5 Download the Task definition 
+#query -> only ask for task definition recipes and save into json file 
+      - name: Download ECS task definition
+        run: |
+          echo "Downloading ECS task definition..."
+          aws ecs describe-task-definition \
+            --task-definition ${{ env.TASK_FAMILY }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'taskDefinition' > taskdef.json
+
+#6. Point to the new image in the task definition
+      - name: Update ECS task definition with new image
+        id:render 
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+            task-definition: taskdef.json
+            container-name: ${{ env.CONTAINER_NAME }}
+            image: ${{ IMAGE_URI }}
+#7. Register the new task def revision, and upload to ECR
+      - name: Deploy to ECS
+        id: deploy
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+
+          #upload task-definition to ECS;it is in the output of the previous step, so we can use it here to register the new task definition revision and roll it out on ECS
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          #switch the service to the new task definition revision, and wait for the service to stabilize
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          #check health
+          wait-for-service-stability: true
+  

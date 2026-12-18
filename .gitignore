@@ -14,3 +14,4 @@ app/media/
 *.tfstate.*
 *.tfvars
 crash.log
+.terraform.lock.hcl
