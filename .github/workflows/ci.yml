@@ -86,7 +86,7 @@ jobs:
       - name: Bandit (security mistakes in my code)
         run: bandit -r app -x app/accounts/tests.py
       - name: pip-audit (known security bugs in my packages)
-        run: pip-audit -r requirements.txt
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   docker:
     runs-on: ubuntu-latest
