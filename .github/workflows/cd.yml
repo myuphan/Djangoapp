@@ -73,12 +73,12 @@ jobs:
 
 #6. Point to the new image in the task definition
       - name: Update ECS task definition with new image
-        id:render 
+        id: render
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-            task-definition: taskdef.json
-            container-name: ${{ env.CONTAINER_NAME }}
-            image: ${{ IMAGE_URI }}
+          task-definition: taskdef.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ env.IMAGE_URI }}
 #7. Register the new task def revision, and upload to ECR
       - name: Deploy to ECS
         id: deploy
