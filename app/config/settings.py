@@ -102,7 +102,9 @@ if os.environ.get("POSTGRES_HOST"):
     POSTGRES_SSLMODE = os.environ.get("POSTGRES_SSLMODE", "prefer")
     DATABASES["default"]["OPTIONS"] = {"sslmode": POSTGRES_SSLMODE}
     if POSTGRES_SSLMODE in ("verify-ca", "verify-full"):
-        DATABASES["default"]["OPTIONS"]["sslrootcert"] = str(BASE_DIR / "certs" / "global-bundle.pem")
+                DATABASES["default"]["OPTIONS"]["sslrootcert"] = str(
+            BASE_DIR / "certs" / "global-bundle.pem"
+        )
 else:
     DATABASES = {  # connect db to sqlite3
         "default": {
